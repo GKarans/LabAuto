@@ -148,13 +148,15 @@ function text(value) {
 
 function isoDate(value) {
   const input = text(value);
-  const lv = input.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/u);
+  const lv = input.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})\.?$/u);
   if (lv) return `${lv[3]}-${lv[2].padStart(2, '0')}-${lv[1].padStart(2, '0')}`;
   return /^\d{4}-\d{2}-\d{2}$/u.test(input) ? input : input;
 }
 
 function number(value) {
-  const parsed = Number(String(value ?? '').replace(',', '.'));
+  const input = String(value ?? '').trim();
+  if (!input) return null;
+  const parsed = Number(input.replace(',', '.'));
   return Number.isFinite(parsed) ? parsed : null;
 }
 
