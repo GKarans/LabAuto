@@ -19,10 +19,13 @@ export default async function handler(request) {
     const previous = vehicle.odometer;
     const kilometers = previous == null ? null : trip.odometer - previous;
     if ((kilometers < 0 || kilometers > 1000) && body.confirmOdometer !== true) return json({ error: 'Pārbaudi un apstiprini odometra rādījumu.', code: 'ODOMETER_CONFIRMATION_REQUIRED' }, 409);
-    const values = [[trip.date, trip.driver, trip.purpose, trip.route, trip.odometer, trip.fuel?.liters ?? '', trip.fuel?.netAmount ?? '', trip.fuel?.document ?? '']];
+    const dateMatch = trip.date.match(/^(\d{4})-(\d{2})-(\d{2})$/u);
+    const sheetDate = dateMatch ? `${dateMatch[3]}.${dateMatch[2]}.${dateMatch[1]}.` : trip.date;
+    const values = [[sheetDate, trip.driver, trip.purpose, trip.route, trip.odometer, trip.fuel?.liters ?? '', trip.fuel?.netAmount ?? '', trip.fuel?.document ?? '']];
     const env = authHeaders();
     const range = encodeURIComponent(`'${vehicle.title.replaceAll("'", "''")}'!B${row}:I${row}`);
     await googleRequest(`/${encodeURIComponent(env.GOOGLE_SHEET_ID)}/values/${range}?valueInputOption=USER_ENTERED&includeValuesInResponse=true`, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ majorDimension: 'ROWS', values }) });
+    await googleRequest(`/${encodeURIComponent(env.GOOGLE_SHEET_ID)}:batchUpdate`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ requests: [{ repeatCell: { range: { sheetId: vehicle.sheetId, startRowIndex: row - 1, endRowIndex: row, startColumnIndex: 1, endColumnIndex: 9 }, cell: { userEnteredFormat: { textFormat: { fontSize: 11 } } }, fields: 'userEnteredFormat.textFormat.fontSize' } }] }) });
     return json({ trip: { vehicleId: vehicle.title, vehicle: vehicle.title, ...trip, kilometers, row } });
   } catch (error) { return handleError(error); }
 }

@@ -160,7 +160,7 @@ function number(value) {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
-function parseSheet(title, rows) {
+function parseSheet(title, rows, sheetId) {
   const header = rows[2] ?? [];
   const isVehicle = text(header[1]).toLocaleLowerCase('lv').includes('dat') &&
     text(header[2]).toLocaleLowerCase('lv').includes('šof') &&
@@ -181,17 +181,17 @@ function parseSheet(title, rows) {
     entries.push({ row: index + 1, date, driver, purpose, route, odometer, kilometers: number(row[10]) });
   }
   const last = entries.filter((entry) => entry.date || entry.odometer != null).at(-1);
-  return { title, entries, occupiedRows, lastRow: last?.row ?? 3, odometer: last?.odometer ?? null };
+  return { title, sheetId, entries, occupiedRows, lastRow: last?.row ?? 3, odometer: last?.odometer ?? null };
 }
 
 export async function workbook() {
   const env = authHeaders();
-  const metadata = await googleRequest(`/${encodeURIComponent(env.GOOGLE_SHEET_ID)}?fields=sheets(properties(title))`);
-  const sheets = metadata.sheets?.map((sheet) => sheet.properties.title).filter(Boolean) ?? [];
+  const metadata = await googleRequest(`/${encodeURIComponent(env.GOOGLE_SHEET_ID)}?fields=sheets(properties(sheetId,title))`);
+  const sheets = metadata.sheets?.map((sheet) => ({ title: sheet.properties.title, sheetId: sheet.properties.sheetId })).filter((sheet) => sheet.title && Number.isInteger(sheet.sheetId)) ?? [];
   if (sheets.length === 0) throw new FunctionError(502, 'Google Sheet nesatur cilnes.');
-  const query = sheets.map((title) => `ranges=${encodeRange(title, 'A:N')}`).join('&');
+  const query = sheets.map(({ title }) => `ranges=${encodeRange(title, 'A:N')}`).join('&');
   const values = await googleRequest(`/${encodeURIComponent(env.GOOGLE_SHEET_ID)}/values:batchGet?majorDimension=ROWS&valueRenderOption=FORMATTED_VALUE&${query}`);
-  const parsed = (values.valueRanges ?? []).map((range, index) => parseSheet(sheets[index], range.values ?? [])).filter(Boolean);
+  const parsed = (values.valueRanges ?? []).map((range, index) => parseSheet(sheets[index].title, range.values ?? [], sheets[index].sheetId)).filter(Boolean);
   const drivers = new Map();
   const recent = [];
   for (const vehicle of parsed) {
