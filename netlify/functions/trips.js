@@ -16,7 +16,8 @@ export default async function handler(request) {
     const range = encodeURIComponent(`'${vehicle.title.replaceAll("'", "''")}'!B:I`);
     const env = process.env;
     const result = await googleRequest(`/${encodeURIComponent(env.GOOGLE_SHEET_ID)}/values/${range}:append?valueInputOption=USER_ENTERED&insertDataOption=OVERWRITE&includeValuesInResponse=true`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ majorDimension: 'ROWS', values }) });
-    const row = Number(result.updates?.updatedRange?.match(/(\d+):I\d+$/u)?.[1]);
+    const updatedRange = result.updates?.updatedRange ?? '';
+    const row = Number(updatedRange.match(/(?:!|\b)[A-Z]+(\d+):[A-Z]+\d+$/u)?.[1] ?? vehicle.lastRow + 1);
     if (!Number.isInteger(row)) throw new Error('Google neatgrieza saglabātās rindas numuru.');
     return json({ trip: { vehicleId: vehicle.title, vehicle: vehicle.title, ...trip, kilometers, row } });
   } catch (error) { return handleError(error); }
