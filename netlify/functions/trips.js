@@ -25,8 +25,11 @@ export default async function handler(request) {
     const env = authHeaders();
     const range = encodeURIComponent(`'${vehicle.title.replaceAll("'", "''")}'!B${row}:I${row}`);
     await googleRequest(`/${encodeURIComponent(env.GOOGLE_SHEET_ID)}/values/${range}?valueInputOption=USER_ENTERED&includeValuesInResponse=true`, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ majorDimension: 'ROWS', values }) });
+    const formulaRows = vehicle.lastFormulaRow
+      ? Array.from({ length: Math.max(0, row - vehicle.lastFormulaRow) }, (_, index) => vehicle.lastFormulaRow + index + 1)
+      : [];
     const formattingRequests = [
-      ...(vehicle.lastFormulaRow ? [{ copyPaste: { source: { sheetId: vehicle.sheetId, startRowIndex: vehicle.lastFormulaRow - 1, endRowIndex: vehicle.lastFormulaRow, startColumnIndex: 9, endColumnIndex: 14 }, destination: { sheetId: vehicle.sheetId, startRowIndex: row - 1, endRowIndex: row, startColumnIndex: 9, endColumnIndex: 14 }, pasteType: 'PASTE_FORMULA' } }] : []),
+      ...formulaRows.map((destinationRow) => ({ copyPaste: { source: { sheetId: vehicle.sheetId, startRowIndex: vehicle.lastFormulaRow - 1, endRowIndex: vehicle.lastFormulaRow, startColumnIndex: 9, endColumnIndex: 14 }, destination: { sheetId: vehicle.sheetId, startRowIndex: destinationRow - 1, endRowIndex: destinationRow, startColumnIndex: 9, endColumnIndex: 14 }, pasteType: 'PASTE_FORMULA' } })),
       { repeatCell: { range: { sheetId: vehicle.sheetId, startRowIndex: row - 1, endRowIndex: row, startColumnIndex: 1, endColumnIndex: 9 }, cell: { userEnteredFormat: { textFormat: { fontFamily: 'Calibri', fontSize: 11 } } }, fields: 'userEnteredFormat.textFormat.fontFamily,userEnteredFormat.textFormat.fontSize' } },
       { repeatCell: { range: { sheetId: vehicle.sheetId, startRowIndex: row - 1, endRowIndex: row, startColumnIndex: 1, endColumnIndex: 2 }, cell: { userEnteredFormat: { horizontalAlignment: 'LEFT' } }, fields: 'userEnteredFormat.horizontalAlignment' } },
       { repeatCell: { range: { sheetId: vehicle.sheetId, startRowIndex: row - 1, endRowIndex: row, startColumnIndex: 5, endColumnIndex: 6 }, cell: { userEnteredFormat: { horizontalAlignment: 'RIGHT', textFormat: { fontFamily: 'Arial', fontSize: 11 } } }, fields: 'userEnteredFormat.horizontalAlignment,userEnteredFormat.textFormat.fontFamily,userEnteredFormat.textFormat.fontSize' } },
