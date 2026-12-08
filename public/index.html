@@ -19,7 +19,7 @@
           <span>LabAuto</span>
         </div>
         <div class="topbar-actions">
-          <span class="demo-tag"><span></span> Lokālā demonstrācija</span>
+          <span class="demo-tag"><span aria-hidden="true"></span> <span id="app-mode">Lokālā demonstrācija</span></span>
           <button type="button" class="quiet-button" id="logout" aria-label="Iziet" hidden>
             <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M10 4H5v16h5m5-12 4 4-4 4m4-4H9"/></svg>
             <span>Iziet</span>
@@ -35,7 +35,7 @@
             <svg viewBox="0 0 24 24" fill="none"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4.5V16"/></svg>
           </div>
           <h1 id="pin-heading">Automašīnu uzskaite</h1>
-          <p>Atver braucienu ievades formu ar četru ciparu PIN.</p>
+          <p id="pin-description">Atver braucienu ievades formu ar četru ciparu PIN.</p>
           <form id="pin-form">
             <label for="pin">PIN kods</label>
             <input id="pin" name="pin" type="password" inputmode="numeric" autocomplete="off" pattern="[0-9]{4}" maxlength="4" aria-describedby="pin-hint pin-message" required>

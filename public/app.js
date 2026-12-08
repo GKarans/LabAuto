@@ -3,8 +3,10 @@ const byId = (id) => document.getElementById(id);
 const ui = {
   pinView: byId('pin-view'),
   pinForm: byId('pin-form'),
+  pinDescription: byId('pin-description'),
   pin: byId('pin'),
   pinMessage: byId('pin-message'),
+  mode: byId('app-mode'),
   appView: byId('app-view'),
   logout: byId('logout'),
   refresh: byId('refresh-data'),
@@ -465,4 +467,12 @@ updateFuel();
 ui.pinForm.noValidate = true;
 ui.form.noValidate = true;
 request('session').then(({ authenticated }) => authenticated ? showApp() : showPin())
-  .catch((error) => showPin(error.message));
+  .catch((error) => {
+    if (error.status !== 404) {
+      showPin(error.message);
+      return;
+    }
+    ui.mode.textContent = 'Gaida pieslēgumu';
+    ui.pinDescription.textContent = 'Braucienu ievade būs pieejama pēc servera funkciju pieslēgšanas.';
+    ui.pinForm.hidden = true;
+  });

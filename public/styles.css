@@ -118,7 +118,7 @@ h1, h2, p { margin: 0; }
   text-align: center;
 }
 
-.demo-tag span {
+.demo-tag > span[aria-hidden] {
   width: 7px;
   height: 7px;
   flex: none;

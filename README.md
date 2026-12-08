@@ -31,4 +31,4 @@ Lai pārbaudītu manuālu izmaiņu, atver `.local-data/sheets.json` VS Code, izl
 
 VS Code terminālī `npm.cmd test` palaiž lokālās API pārbaudes. Citu demo portu, PIN vai datu mapi var iestatīt ar `PORT`, `LABAUTO_PIN` un `LABAUTO_DATA_DIR` vides mainīgajiem.
 
-Pēc lokālās apskates paredzēti Google Sheets datu savienojums, Gemini čeku nolasīšana un Netlify izvietošana. Pirms pieslēgšanas jāpārbauda testa tabulas galvenes, ievades šūnas un koplietošanas režīms.
+Netlify publicē `public` mapi saskaņā ar `netlify.toml`. Izvietotā lapa rāda pieslēguma statusu līdz Netlify Functions pievienošanai. Pirms Google Sheets pieslēgšanas jāpārbauda testa tabulas galvenes, ievades šūnas un koplietošanas režīms.
