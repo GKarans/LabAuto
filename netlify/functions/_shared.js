@@ -150,7 +150,7 @@ function isoDate(value) {
   const input = text(value);
   const lv = input.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})\.?$/u);
   if (lv) return `${lv[3]}-${lv[2].padStart(2, '0')}-${lv[1].padStart(2, '0')}`;
-  return /^\d{4}-\d{2}-\d{2}$/u.test(input) ? input : input;
+  return /^\d{4}-\d{2}-\d{2}$/u.test(input) ? input : '';
 }
 
 function number(value) {
@@ -168,8 +168,10 @@ function parseSheet(title, rows) {
   if (!isVehicle) return null;
 
   const entries = [];
+  const occupiedRows = [];
   for (let index = 3; index < rows.length; index += 1) {
     const row = rows[index] ?? [];
+    if (row.slice(1, 9).some((value) => text(value))) occupiedRows.push(index + 1);
     const date = isoDate(row[1]);
     const driver = text(row[2]);
     const purpose = text(row[3]);
@@ -179,7 +181,7 @@ function parseSheet(title, rows) {
     entries.push({ row: index + 1, date, driver, purpose, route, odometer, kilometers: number(row[10]) });
   }
   const last = entries.filter((entry) => entry.date || entry.odometer != null).at(-1);
-  return { title, entries, lastRow: last?.row ?? 3, odometer: last?.odometer ?? null };
+  return { title, entries, occupiedRows, lastRow: last?.row ?? 3, odometer: last?.odometer ?? null };
 }
 
 export async function workbook() {
