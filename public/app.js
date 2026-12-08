@@ -49,6 +49,8 @@ const ui = {
   simulationResults: byId('simulation-results'),
   simulationHead: byId('simulation-head'),
   simulationTable: byId('simulation-table'),
+  simulationDriver: byId('simulation-driver'),
+  simulationSave: byId('simulation-save'),
   status: byId('trip-status'),
   save: byId('save-trip'),
   history: byId('history'),
@@ -67,6 +69,7 @@ let loadingData = false;
 let receiptUrl = '';
 let pendingSubmission;
 let simulationReceipts = [];
+let simulationResult = [];
 
 function showMessage(element, message, tone = 'info') {
   element.textContent = message;
@@ -414,7 +417,6 @@ function runSimulation() {
     const { start, consumption, routes, receipts } = parseSimulationData();
     let balance = start;
     const result = [];
-    let routeIndex = 0;
     for (const receipt of receipts) {
       balance += receipt.liters;
       let firstTrip = true;
@@ -424,14 +426,14 @@ function runSimulation() {
         const route = possible.reduce((best, candidate) => candidate.kilometers > best.kilometers ? candidate : best);
         const used = route.kilometers * consumption / 100;
         balance = Math.max(0, balance - used);
-        result.push({ date: receipt.date, ...route, fuel: firstTrip ? receipt.liters : '', balance, document: firstTrip ? receipt.document : '' });
+        result.push({ date: receipt.date, ...route, fuel: firstTrip ? receipt.liters : '', netAmount: firstTrip ? receipt.netAmount : null, balance, document: firstTrip ? receipt.document : '' });
         firstTrip = false;
-        routeIndex = (routeIndex + 1) % routes.length;
         if (result.length > 2000) throw new Error('Simulācija pārsniedz 2 000 braucienu robežu.');
         if (balance < Math.min(...routes.map((item) => item.kilometers * consumption / 100))) break;
       }
-      if (firstTrip) result.push({ date: receipt.date, purpose: 'Nav pietiekama atlikuma maršrutam', route: '—', kilometers: 0, fuel: receipt.liters, balance, document: receipt.document });
+      if (firstTrip) result.push({ date: receipt.date, purpose: 'Nav pietiekama atlikuma maršrutam', route: '—', kilometers: 0, fuel: receipt.liters, netAmount: receipt.netAmount, balance, document: receipt.document });
     }
+    simulationResult = result;
     ui.simulationTable.replaceChildren();
     ui.simulationHead.replaceChildren();
     const resultHead = document.createElement('tr');
@@ -445,8 +447,23 @@ function runSimulation() {
       ui.simulationTable.append(row);
     }
     ui.simulationResults.hidden = false;
+    ui.simulationSave.hidden = false;
     setSimulationMessage(`Izveidoti ${result.length} simulācijas braucieni. Beigu atlikums: ${km.format(balance)} l.`, 'success');
   } catch (error) { setSimulationMessage(error.message, 'error'); }
+}
+
+async function saveSimulation() {
+  if (!simulationResult.length) return;
+  const driver = ui.simulationDriver.value.trim();
+  if (!driver) { setSimulationMessage('Ievadi šofera vārdu pirms saglabāšanas.', 'error'); return; }
+  ui.simulationSave.disabled = true;
+  try {
+    const rows = simulationResult.map((row) => ({ date: row.date, purpose: row.purpose, route: row.route, kilometers: row.kilometers, liters: row.fuel === '' ? null : row.fuel, netAmount: row.fuel === '' ? null : row.netAmount, document: row.document || '' }));
+    const result = await request('simulation-save', { vehicleId: 'KZ-8099 (Passat)', driver, rows });
+    setSimulationMessage(`${result.count} simulācijas rindas ierakstītas Google Sheet cilnē KZ-8099 (Passat).`, 'success');
+    ui.simulationSave.hidden = true;
+  } catch (error) { if (!sessionExpired(error)) setSimulationMessage(error.message, 'error'); }
+  finally { ui.simulationSave.disabled = false; }
 }
 
 async function extractSimulationReceipts() {
@@ -607,6 +624,7 @@ ui.simulationReceipts.addEventListener('change', () => {
 });
 ui.simulationExtract.addEventListener('click', extractSimulationReceipts);
 ui.simulationRun.addEventListener('click', runSimulation);
+ui.simulationSave.addEventListener('click', saveSimulation);
 ui.simulationTable.addEventListener('input', (event) => {
   const input = event.target;
   if (!(input instanceof HTMLInputElement) || input.dataset.receipt == null) return;

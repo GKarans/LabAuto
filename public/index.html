@@ -64,6 +64,10 @@
 
           <div class="field-grid">
             <div class="form-field">
+              <label for="simulation-driver">Šoferis</label>
+              <input id="simulation-driver" type="text" value="Guntars Karāns" maxlength="100">
+            </div>
+            <div class="form-field">
               <label for="simulation-start">Sākuma atlikums, l</label>
               <input id="simulation-start" type="number" min="0" step="0.01" value="3.38">
             </div>
@@ -91,6 +95,7 @@ Eimuri | Centrs–Eimuri–Centrs | 82</textarea>
           <div class="simulation-actions">
             <button type="button" class="secondary-button" id="simulation-extract">Nolasīt čekus</button>
             <button type="button" class="primary-button" id="simulation-run" disabled>Izpildīt matemātikas simulāciju</button>
+            <button type="button" class="primary-button" id="simulation-save" hidden>Ierakstīt Google Sheet</button>
           </div>
           <p id="simulation-status" class="feedback" role="status" aria-live="polite"></p>
           <div id="simulation-results" class="simulation-results" hidden>

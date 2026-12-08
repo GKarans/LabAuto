@@ -177,6 +177,9 @@ async function api(request, response, route) {
     const text = result.candidates?.[0]?.content?.parts?.find((part) => part.text)?.text ?? '';
     try { return sendJson(response, 200, JSON.parse(text)); } catch { throw new ApiError(502, 'AI atgrieza nederīgus čeka datus.'); }
   }
+  if (method === 'POST' && route === '/api/simulation-save') {
+    throw new ApiError(503, 'Lokālais demo nesaglabā simulācijas rindas Google Sheet. Izmanto publicēto Netlify versiju.');
+  }
   throw new ApiError(404, 'Pieprasītā darbība nav pieejama.');
 }
 
