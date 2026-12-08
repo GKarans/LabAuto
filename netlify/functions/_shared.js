@@ -177,7 +177,7 @@ function parseSheet(title, rows) {
     const purpose = text(row[3]);
     const route = text(row[4]);
     const odometer = number(row[5]);
-    if (!date && !driver && !purpose && !route && odometer == null) continue;
+    if (!date && odometer == null) continue;
     entries.push({ row: index + 1, date, driver, purpose, route, odometer, kilometers: number(row[10]) });
   }
   const last = entries.filter((entry) => entry.date || entry.odometer != null).at(-1);
