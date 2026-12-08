@@ -169,9 +169,11 @@ function parseSheet(title, rows, sheetId) {
 
   const entries = [];
   const occupiedRows = [];
+  let lastFormulaRow = null;
   for (let index = 3; index < rows.length; index += 1) {
     const row = rows[index] ?? [];
     if (row.slice(1, 9).some((value) => text(value))) occupiedRows.push(index + 1);
+    if (row.slice(9, 14).some((value) => text(value))) lastFormulaRow = index + 1;
     const date = isoDate(row[1]);
     const driver = text(row[2]);
     const purpose = text(row[3]);
@@ -181,7 +183,7 @@ function parseSheet(title, rows, sheetId) {
     entries.push({ row: index + 1, date, driver, purpose, route, odometer, kilometers: number(row[10]) });
   }
   const last = entries.filter((entry) => entry.date || entry.odometer != null).at(-1);
-  return { title, sheetId, entries, occupiedRows, lastRow: last?.row ?? 3, odometer: last?.odometer ?? null };
+  return { title, sheetId, entries, occupiedRows, lastFormulaRow, lastRow: last?.row ?? 3, odometer: last?.odometer ?? null };
 }
 
 export async function workbook() {

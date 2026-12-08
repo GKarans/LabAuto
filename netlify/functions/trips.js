@@ -25,11 +25,13 @@ export default async function handler(request) {
     const env = authHeaders();
     const range = encodeURIComponent(`'${vehicle.title.replaceAll("'", "''")}'!B${row}:I${row}`);
     await googleRequest(`/${encodeURIComponent(env.GOOGLE_SHEET_ID)}/values/${range}?valueInputOption=USER_ENTERED&includeValuesInResponse=true`, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ majorDimension: 'ROWS', values }) });
-    await googleRequest(`/${encodeURIComponent(env.GOOGLE_SHEET_ID)}:batchUpdate`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ requests: [
+    const formattingRequests = [
+      ...(vehicle.lastFormulaRow ? [{ copyPaste: { source: { sheetId: vehicle.sheetId, startRowIndex: vehicle.lastFormulaRow - 1, endRowIndex: vehicle.lastFormulaRow, startColumnIndex: 9, endColumnIndex: 14 }, destination: { sheetId: vehicle.sheetId, startRowIndex: row - 1, endRowIndex: row, startColumnIndex: 9, endColumnIndex: 14 }, pasteType: 'PASTE_FORMULA' } }] : []),
       { repeatCell: { range: { sheetId: vehicle.sheetId, startRowIndex: row - 1, endRowIndex: row, startColumnIndex: 1, endColumnIndex: 9 }, cell: { userEnteredFormat: { textFormat: { fontFamily: 'Calibri', fontSize: 11 } } }, fields: 'userEnteredFormat.textFormat.fontFamily,userEnteredFormat.textFormat.fontSize' } },
       { repeatCell: { range: { sheetId: vehicle.sheetId, startRowIndex: row - 1, endRowIndex: row, startColumnIndex: 1, endColumnIndex: 2 }, cell: { userEnteredFormat: { horizontalAlignment: 'LEFT' } }, fields: 'userEnteredFormat.horizontalAlignment' } },
       { repeatCell: { range: { sheetId: vehicle.sheetId, startRowIndex: row - 1, endRowIndex: row, startColumnIndex: 5, endColumnIndex: 6 }, cell: { userEnteredFormat: { horizontalAlignment: 'RIGHT', textFormat: { fontFamily: 'Arial', fontSize: 11 } } }, fields: 'userEnteredFormat.horizontalAlignment,userEnteredFormat.textFormat.fontFamily,userEnteredFormat.textFormat.fontSize' } },
-    ] }) });
+    ];
+    await googleRequest(`/${encodeURIComponent(env.GOOGLE_SHEET_ID)}:batchUpdate`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ requests: formattingRequests }) });
     return json({ trip: { vehicleId: vehicle.title, vehicle: vehicle.title, ...trip, kilometers, row } });
   } catch (error) { return handleError(error); }
 }
