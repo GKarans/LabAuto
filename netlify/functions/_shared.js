@@ -26,11 +26,11 @@ export function handleError(error) {
   return json({ error: 'Darbību neizdevās pabeigt. Mēģini vēlreiz.' }, 500);
 }
 
-export async function readJson(request) {
+export async function readJson(request, maxBytes = MAX_BODY_BYTES) {
   const contentType = request.headers.get('content-type')?.split(';')[0].trim().toLowerCase();
   if (contentType !== 'application/json') throw new FunctionError(415, 'Pieprasījumam jābūt JSON formātā.');
   const text = await request.text();
-  if (new TextEncoder().encode(text).byteLength > MAX_BODY_BYTES) throw new FunctionError(413, 'Pieprasījums ir pārāk liels.');
+  if (new TextEncoder().encode(text).byteLength > maxBytes) throw new FunctionError(413, 'Pieprasījums ir pārāk liels.');
   try {
     const body = JSON.parse(text);
     if (!body || typeof body !== 'object' || Array.isArray(body)) throw new Error();

@@ -35,6 +35,20 @@ const ui = {
   receiptDemo: byId('receipt-demo'),
   receiptPreview: byId('receipt-preview'),
   receiptStatus: byId('receipt-status'),
+  privateOpen: byId('private-car-open'),
+  privateClose: byId('private-car-close'),
+  privatePanel: byId('private-car-panel'),
+  simulationStart: byId('simulation-start'),
+  simulationConsumption: byId('simulation-consumption'),
+  simulationRoutes: byId('simulation-routes'),
+  simulationReceipts: byId('simulation-receipts'),
+  simulationFiles: byId('simulation-files'),
+  simulationExtract: byId('simulation-extract'),
+  simulationRun: byId('simulation-run'),
+  simulationStatus: byId('simulation-status'),
+  simulationResults: byId('simulation-results'),
+  simulationHead: byId('simulation-head'),
+  simulationTable: byId('simulation-table'),
   status: byId('trip-status'),
   save: byId('save-trip'),
   history: byId('history'),
@@ -52,6 +66,7 @@ let submitting = false;
 let loadingData = false;
 let receiptUrl = '';
 let pendingSubmission;
+let simulationReceipts = [];
 
 function showMessage(element, message, tone = 'info') {
   element.textContent = message;
@@ -332,6 +347,126 @@ function resetAfterSave() {
   renderSuggestions();
 }
 
+function isoFromTimestamp(timestamp) {
+  const date = new Date(timestamp);
+  return Number.isNaN(date.valueOf()) ? '' : date.toISOString().slice(0, 10);
+}
+
+function simulationRouteList() {
+  return ui.simulationRoutes.value.split(/\r?\n/u).map((line) => {
+    const [purpose, route, distance] = line.split('|').map((part) => part.trim());
+    const kilometers = Number(distance?.replace(',', '.'));
+    return purpose && route && Number.isFinite(kilometers) && kilometers > 0 ? { purpose, route, kilometers } : null;
+  }).filter(Boolean);
+}
+
+function renderSimulationReceipts() {
+  ui.simulationFiles.textContent = simulationReceipts.length
+    ? `${simulationReceipts.length} čeki izvēlēti. Pārbaudi nolasītos laukus pirms simulācijas.`
+    : 'Čeki nav izvēlēti.';
+  ui.simulationTable.replaceChildren();
+  ui.simulationHead.replaceChildren();
+  const receiptHead = document.createElement('tr');
+  for (const label of ['Datums', 'Litri', 'EUR bez PVN', 'Dokuments Nr.']) { const cell = document.createElement('th'); cell.textContent = label; receiptHead.append(cell); }
+  ui.simulationHead.append(receiptHead);
+  for (const [index, receipt] of simulationReceipts.entries()) {
+    const row = document.createElement('tr');
+    const values = [receipt.date, receipt.liters ?? '', receipt.netAmount ?? '', receipt.document ?? ''];
+    for (const [fieldIndex, value] of values.entries()) {
+      const cell = document.createElement('td');
+      if (fieldIndex === 0) {
+        const input = document.createElement('input');
+        input.type = 'date'; input.value = value; input.dataset.receipt = String(index); input.dataset.field = 'date';
+        cell.append(input);
+      } else {
+        const input = document.createElement('input');
+        input.type = fieldIndex === 3 ? 'text' : 'number';
+        input.step = '0.01'; input.min = '0'; input.value = value; input.placeholder = fieldIndex === 1 ? 'litri' : fieldIndex === 2 ? 'bez PVN' : 'dokuments';
+        input.dataset.receipt = String(index); input.dataset.field = ['date', 'liters', 'netAmount', 'document'][fieldIndex];
+        cell.append(input);
+      }
+      row.append(cell);
+    }
+    ui.simulationTable.append(row);
+  }
+  ui.simulationRun.disabled = simulationReceipts.length === 0;
+  ui.simulationResults.hidden = simulationReceipts.length === 0;
+}
+
+function setSimulationMessage(message, tone = 'info') {
+  showMessage(ui.simulationStatus, message, tone);
+}
+
+function parseSimulationData() {
+  const routes = simulationRouteList();
+  const start = Number(ui.simulationStart.value.replace(',', '.'));
+  const consumption = Number(ui.simulationConsumption.value.replace(',', '.'));
+  if (!(start >= 0) || !(consumption > 0) || routes.length === 0) throw new Error('Ievadi sākuma atlikumu, patēriņu un vismaz vienu derīgu maršrutu.');
+  const receipts = simulationReceipts.map((receipt) => ({ ...receipt, liters: Number(receipt.liters), netAmount: Number(receipt.netAmount) }));
+  if (receipts.some((receipt) => !receipt.date || !(receipt.liters > 0) || !(receipt.netAmount >= 0) || !receipt.document.trim())) {
+    throw new Error('Katram čekam jābūt datumam, litriem, summai bez PVN un dokumenta numuram.');
+  }
+  return { start, consumption, routes, receipts: receipts.sort((a, b) => a.date.localeCompare(b.date)) };
+}
+
+function runSimulation() {
+  try {
+    const { start, consumption, routes, receipts } = parseSimulationData();
+    let balance = start;
+    const result = [];
+    let routeIndex = 0;
+    for (const receipt of receipts) {
+      balance += receipt.liters;
+      let firstTrip = true;
+      while (balance >= Math.min(...routes.map((route) => route.kilometers * consumption / 100))) {
+        const possible = routes.filter((route) => route.kilometers * consumption / 100 <= balance + 1e-9);
+        if (!possible.length) break;
+        const route = possible.reduce((best, candidate) => candidate.kilometers > best.kilometers ? candidate : best);
+        const used = route.kilometers * consumption / 100;
+        balance = Math.max(0, balance - used);
+        result.push({ date: receipt.date, ...route, fuel: firstTrip ? receipt.liters : '', balance, document: firstTrip ? receipt.document : '' });
+        firstTrip = false;
+        routeIndex = (routeIndex + 1) % routes.length;
+        if (result.length > 2000) throw new Error('Simulācija pārsniedz 2 000 braucienu robežu.');
+        if (balance < Math.min(...routes.map((item) => item.kilometers * consumption / 100))) break;
+      }
+      if (firstTrip) result.push({ date: receipt.date, purpose: 'Nav pietiekama atlikuma maršrutam', route: '—', kilometers: 0, fuel: receipt.liters, balance, document: receipt.document });
+    }
+    ui.simulationTable.replaceChildren();
+    ui.simulationHead.replaceChildren();
+    const resultHead = document.createElement('tr');
+    for (const label of ['Datums', 'Mērķis', 'Maršruts', 'Km', 'Degviela, l', 'Degvielas atlikums, l', 'Dokuments']) { const cell = document.createElement('th'); cell.textContent = label; resultHead.append(cell); }
+    ui.simulationHead.append(resultHead);
+    for (const rowData of result) {
+      const row = document.createElement('tr');
+      for (const value of [rowData.date, rowData.purpose, rowData.route, rowData.kilometers ? km.format(rowData.kilometers) : '—', rowData.fuel === '' ? '' : km.format(rowData.fuel), km.format(rowData.balance), rowData.document]) {
+        const cell = document.createElement('td'); cell.textContent = value; row.append(cell);
+      }
+      ui.simulationTable.append(row);
+    }
+    ui.simulationResults.hidden = false;
+    setSimulationMessage(`Izveidoti ${result.length} simulācijas braucieni. Beigu atlikums: ${km.format(balance)} l.`, 'success');
+  } catch (error) { setSimulationMessage(error.message, 'error'); }
+}
+
+async function extractSimulationReceipts() {
+  if (!simulationReceipts.length) { setSimulationMessage('Vispirms izvēlies čeku attēlus.', 'error'); return; }
+  ui.simulationExtract.disabled = true;
+  setSimulationMessage('Nolasu čeku datus…');
+  try {
+    for (const [index, receipt] of simulationReceipts.entries()) {
+      const file = receipt.file;
+      const base64 = await new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result).split(',')[1] ?? ''); reader.onerror = reject; reader.readAsDataURL(file); });
+      const extracted = await request('receipt-extract', { image: base64, mimeType: file.type, filename: file.name });
+      simulationReceipts[index] = { ...receipt, ...extracted, file };
+      renderSimulationReceipts();
+      setSimulationMessage(`Nolasīti ${index + 1} no ${simulationReceipts.length} čekiem.`);
+    }
+    setSimulationMessage('Visi čeki nolasīti. Vari izpildīt simulāciju.', 'success');
+  } catch (error) { setSimulationMessage(error.message, 'error'); }
+  finally { ui.simulationExtract.disabled = false; }
+}
+
 ui.pin.addEventListener('input', () => {
   ui.pin.value = ui.pin.value.replace(/\D/g, '').slice(0, 4);
 });
@@ -457,6 +592,26 @@ ui.form.addEventListener('submit', async (event) => {
     ui.refresh.disabled = false;
     ui.logout.disabled = false;
   }
+});
+
+ui.privateOpen.addEventListener('click', () => {
+  ui.privatePanel.hidden = false;
+  ui.privatePanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+ui.privateClose.addEventListener('click', () => { ui.privatePanel.hidden = true; });
+ui.simulationReceipts.addEventListener('change', () => {
+  simulationReceipts = [...ui.simulationReceipts.files].map((file) => ({ file, date: isoFromTimestamp(file.lastModified), liters: '', netAmount: '', document: file.name.replace(/\.[^.]+$/u, '') }));
+  ui.simulationResults.hidden = true;
+  setSimulationMessage('Čeki ielādēti. Spied “Nolasīt čekus”, lai no attēliem iegūtu laukus.');
+  renderSimulationReceipts();
+});
+ui.simulationExtract.addEventListener('click', extractSimulationReceipts);
+ui.simulationRun.addEventListener('click', runSimulation);
+ui.simulationTable.addEventListener('input', (event) => {
+  const input = event.target;
+  if (!(input instanceof HTMLInputElement) || input.dataset.receipt == null) return;
+  const receipt = simulationReceipts[Number(input.dataset.receipt)];
+  if (receipt) receipt[input.dataset.field] = input.value;
 });
 
 document.addEventListener('visibilitychange', () => {

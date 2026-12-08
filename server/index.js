@@ -90,7 +90,7 @@ function removeExpiredRevocations() {
   }
 }
 
-async function bodyAsJson(request) {
+async function bodyAsJson(request, maxBytes = maxBodyBytes) {
   if (request.headers['content-type']?.split(';')[0].trim().toLowerCase() !== 'application/json') {
     throw new ApiError(415, 'Pieprasījumam jābūt JSON formātā.');
   }
@@ -99,7 +99,7 @@ async function bodyAsJson(request) {
   let size = 0;
   for await (const chunk of request.iterator({ destroyOnReturn: false })) {
     size += chunk.length;
-    if (size > maxBodyBytes) {
+    if (size > maxBytes) {
       request.resume();
       throw new ApiError(413, 'Pieprasījums ir pārāk liels.');
     }
@@ -161,6 +161,21 @@ async function api(request, response, route) {
   }
   if (method === 'POST' && route === '/api/receipt-demo') {
     return sendJson(response, 200, demoReceipt);
+  }
+  if (method === 'POST' && route === '/api/receipt-extract') {
+    const body = await bodyAsJson(request, 8 * 1024 * 1024);
+    if (!process.env.GEMINI_API_KEY) throw new ApiError(503, 'Lokālajā demo nav iestatīts GEMINI_API_KEY. Vari aizpildīt čeku laukus manuāli.');
+    if (typeof body.image !== 'string' || !body.image) throw new ApiError(400, 'Čeka attēls nav derīgs.');
+    const mimeType = /^image\/(?:jpeg|png|webp|heic|heif)$/u.test(String(body.mimeType ?? '')) ? body.mimeType : 'image/jpeg';
+    const prompt = 'Atbildi tikai ar JSON objektu {"date":"YYYY-MM-DD","liters":number,"netAmount":number,"document":"string"}. Nolasiet no čeka datumu, litrus, summu bez PVN un dokumenta numuru. Ja vērtība nav skaidri redzama, izmanto null; neizdomā trūkstošus datus.';
+    const gemini = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(process.env.GEMINI_MODEL ?? 'gemini-2.0-flash') + ':generateContent?key=' + encodeURIComponent(process.env.GEMINI_API_KEY), {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: mimeType, data: body.image } }] }], generationConfig: { responseMimeType: 'application/json', temperature: 0 } }),
+    });
+    const result = await gemini.json().catch(() => ({}));
+    if (!gemini.ok) throw new ApiError(502, 'Čeka nolasīšana neizdevās.');
+    const text = result.candidates?.[0]?.content?.parts?.find((part) => part.text)?.text ?? '';
+    try { return sendJson(response, 200, JSON.parse(text)); } catch { throw new ApiError(502, 'AI atgrieza nederīgus čeka datus.'); }
   }
   throw new ApiError(404, 'Pieprasītā darbība nav pieejama.');
 }

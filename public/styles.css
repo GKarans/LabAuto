@@ -181,8 +181,32 @@ h1, h2, p { margin: 0; }
   padding: clamp(22px, 4vw, 48px) clamp(14px, 4vw, 36px) 48px;
 }
 
-.app-heading { margin-bottom: clamp(17px, 3vw, 24px); }
+.app-heading { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: clamp(17px, 3vw, 24px); }
 .app-heading h1 { font-size: clamp(1.55rem, 3.8vw, 2.45rem); line-height: 1.12; letter-spacing: -.04em; }
+
+.secondary-button { min-height: 42px; padding: 8px 14px; border: 1px solid #d5c795; border-radius: 9px; background: #fffaf0; color: #5a4105; font-weight: 720; }
+.secondary-button:hover { background: var(--accent-soft); }
+.private-car-button { flex: none; }
+.simulation-panel { margin-bottom: 18px; padding: clamp(16px, 2.7vw, 28px); }
+.simulation-panel .card-heading { margin-bottom: 16px; }
+.simulation-panel .card-heading > div { min-width: 0; flex: 1; }
+.simulation-panel .card-heading h2 { margin: 0; }
+.simulation-panel .card-heading .field-note { margin-top: 2px; }
+.simulation-panel .icon-button { margin-left: auto; font-size: 1.55rem; line-height: 1; }
+.simulation-routes-field { margin-top: 13px; }
+.simulation-routes-field textarea { display: block; width: 100%; min-height: 82px; margin-top: 5px; padding: 9px 11px; border: 1px solid var(--input-line); border-radius: 8px; resize: vertical; font: inherit; line-height: 1.45; }
+.simulation-upload { margin-top: 16px; }
+.upload-dropzone { display: flex; flex-direction: column; gap: 2px; padding: 16px; border: 1px dashed #cbbd91; border-radius: 11px; background: #fffaf0; color: #5c4d2b; cursor: pointer; }
+.upload-dropzone strong { color: var(--text); }
+.simulation-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.simulation-actions .primary-button, .simulation-actions .secondary-button { margin-top: 0; }
+.simulation-results { margin-top: 18px; }
+.simulation-results h3 { margin: 0 0 9px; font-size: 1rem; }
+.table-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 9px; }
+.simulation-results table { width: 100%; min-width: 760px; border-collapse: collapse; font-size: .88rem; }
+.simulation-results th, .simulation-results td { padding: 8px 9px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
+.simulation-results th { background: #faf6ea; font-weight: 720; }
+.simulation-results tr:last-child td { border-bottom: 0; }
 
 .app-grid { display: grid; align-items: start; gap: 18px; }
 .trip-card, .history-card { padding: clamp(16px, 2.7vw, 28px); }
@@ -470,6 +494,8 @@ input[type="number"]::-webkit-inner-spin-button { margin: 0; appearance: none; }
 
 @media (max-width: 480px) {
   .topbar-inner { min-height: 58px; }
+  .app-heading { align-items: flex-start; flex-direction: column; }
+  .private-car-button { width: 100%; }
   #trip-form > .field-grid { grid-template-columns: minmax(0, 1fr); }
 }
 

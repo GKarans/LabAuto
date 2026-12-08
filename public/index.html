@@ -49,7 +49,55 @@
       <section id="app-view" class="app-layout" aria-labelledby="app-heading" hidden>
         <div class="app-heading">
           <h1 id="app-heading">Automašīnu uzskaite</h1>
+          <button type="button" class="secondary-button private-car-button" id="private-car-open">Privātais auto</button>
         </div>
+
+        <section id="private-car-panel" class="panel simulation-panel" hidden aria-labelledby="simulation-heading">
+          <div class="card-heading">
+            <span class="section-icon" aria-hidden="true">∑</span>
+            <div>
+              <h2 id="simulation-heading">KZ-8099 (Passat) — matemātikas simulācija</h2>
+              <p class="field-note">Izolēts testa režīms. Rezultāti netiek ierakstīti Google Sheet.</p>
+            </div>
+            <button type="button" class="icon-button" id="private-car-close" aria-label="Aizvērt simulāciju">×</button>
+          </div>
+
+          <div class="field-grid">
+            <div class="form-field">
+              <label for="simulation-start">Sākuma atlikums, l</label>
+              <input id="simulation-start" type="number" min="0" step="0.01" value="3.38">
+            </div>
+            <div class="form-field">
+              <label for="simulation-consumption">Patēriņš, l/100 km</label>
+              <input id="simulation-consumption" type="number" min="0.1" step="0.1" value="9.5">
+            </div>
+          </div>
+
+          <div class="form-field simulation-routes-field">
+            <label for="simulation-routes">Maršruti (viens katrā rindā: mērķis | maršruts | km)</label>
+            <textarea id="simulation-routes" rows="3">Liepāja | Rīga–Liepāja–Rīga | 423
+Eimuri | Centrs–Eimuri–Centrs | 82</textarea>
+          </div>
+
+          <div class="simulation-upload">
+            <label class="upload-dropzone" for="simulation-receipts">
+              <strong>Augšupielādē čekus</strong>
+              <span>Izvēlies 30 vai vairāk attēlus. Čeki tiek apstrādāti tikai simulācijai.</span>
+            </label>
+            <input id="simulation-receipts" class="receipt-input" type="file" accept="image/*" multiple>
+            <p id="simulation-files" class="field-note" role="status">Čeki nav izvēlēti.</p>
+          </div>
+
+          <div class="simulation-actions">
+            <button type="button" class="secondary-button" id="simulation-extract">Nolasīt čekus</button>
+            <button type="button" class="primary-button" id="simulation-run" disabled>Izpildīt matemātikas simulāciju</button>
+          </div>
+          <p id="simulation-status" class="feedback" role="status" aria-live="polite"></p>
+          <div id="simulation-results" class="simulation-results" hidden>
+            <h3>Simulācijas rezultāts</h3>
+            <div class="table-scroll"><table><thead id="simulation-head"></thead><tbody id="simulation-table"></tbody></table></div>
+          </div>
+        </section>
 
         <div class="app-grid">
           <section class="panel trip-card" aria-labelledby="trip-heading">
